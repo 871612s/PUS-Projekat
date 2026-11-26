@@ -1,0 +1,1 @@
+savedcmd_mychardev.ko := /home/stefan/embedded/buildroot/output/host/bin/aarch64-buildroot-linux-gnu-ld -r -EL  -maarch64elf -z noexecstack --no-warn-rwx-segments --build-id=sha1  -T /home/stefan/embedded/buildroot/output/build/linux-6.18.7/scripts/module.lds -o mychardev.ko mychardev.o mychardev.mod.o .module-common.o
