@@ -42,6 +42,8 @@ static size_t buffer_size;
 
 static size_t buffer_limit = BUFFER_SIZE;
 
+static unsigned long buffer_clear_generation;
+
 static DEFINE_MUTEX(buffer_mutex);
 
 static DECLARE_WAIT_QUEUE_HEAD(read_queue);
@@ -237,10 +239,16 @@ static ssize_t mydevice_write
 	size_t position;
 	ssize_t ret;
 
+	int wait_ret;
+
+	unsigned long clear_generation;
+
 	if (mutex_lock_interruptible(&buffer_mutex))    
 	{
 		return -ERESTARTSYS;
 	}
+
+loop:
 
 	if (*offset < 0) 
 	{
@@ -258,8 +266,37 @@ static ssize_t mydevice_write
 
 	if (position >= buffer_limit) 
 	{
-		ret = -ENOSPC;
-		goto out;
+		clear_generation = READ_ONCE(buffer_clear_generation);
+		
+		mutex_unlock(&buffer_mutex);
+
+		if(file->f_flags & O_NONBLOCK)
+		{
+			return -EAGAIN;
+		}
+
+		wait_ret = wait_event_interruptible(
+			write_queue,
+			READ_ONCE(buffer_limit) > position ||
+			READ_ONCE(buffer_clear_generation) != clear_generation
+		);
+
+		if(wait_ret)
+		{
+			return wait_ret;
+		}
+
+		if(mutex_lock_interruptible(&buffer_mutex))
+		{
+			return -ERESTARTSYS;
+		}
+
+		if(READ_ONCE(buffer_clear_generation) != clear_generation)
+		{
+			*offset = 0;
+		}
+
+		goto loop;
 	}
 
 	bytes_to_write = min_t
@@ -422,6 +459,11 @@ static long mydevice_ioctl
 
 			WRITE_ONCE(buffer_size, 0);
 
+			WRITE_ONCE(
+				buffer_clear_generation,
+				READ_ONCE(buffer_clear_generation) + 1
+			);
+
 			mutex_unlock(&buffer_mutex);
 
 			wake_up_interruptible(&write_queue);
@@ -535,7 +577,7 @@ static long mydevice_ioctl
 				return -EBUSY;
 			}
 
-			buffer_limit = limit;
+			WRITE_ONCE(buffer_limit, limit);
 
 			mutex_unlock(&buffer_mutex);
 
