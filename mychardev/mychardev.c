@@ -477,7 +477,7 @@ static long mydevice_ioctl
 		{
 			if(arg == 0)
 			{
-				return -EINVAL;//ERROR CODE
+				return -EFAULT;//ERROR CODE
 			}
 			
 			if(mutex_lock_interruptible(&buffer_mutex))
@@ -510,7 +510,7 @@ static long mydevice_ioctl
 		{
 			if(arg == 0)
 			{
-				return -EINVAL;//ERROR CODE
+				return -EFAULT;//ERROR CODE
 			}
 			
 			if(mutex_lock_interruptible(&buffer_mutex))
@@ -543,7 +543,7 @@ static long mydevice_ioctl
 		{
 			if(arg == 0)
 			{
-				return -EINVAL;//ERROR CODE
+				return -EFAULT;//ERROR CODE
 			}
 
 			__u32 limit;

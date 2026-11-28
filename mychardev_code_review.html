@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tehnički izveštaj — mychardev Linux character driver</title>
+<style>
+:root {
+  --ink:#182230; --muted:#526174; --line:#d9e1ea; --paper:#ffffff;
+  --bg:#eef2f7; --blue:#1457a6; --blue-soft:#eaf2ff;
+  --green:#176b43; --green-soft:#e9f7ef; --amber:#8a5300;
+  --amber-soft:#fff5df; --red:#a32b2b; --red-soft:#fff0f0;
+  --code:#111b2b; --code-ink:#e6edf7;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.62 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1080px;margin:32px auto;padding:0 22px 56px}
+header{background:linear-gradient(135deg,#102d50,#1762a5);color:white;border-radius:18px;padding:38px 42px;box-shadow:0 12px 32px #17385b22}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.77rem;font-weight:750;opacity:.8}
+h1{font-size:2.1rem;line-height:1.18;margin:.5rem 0 .75rem}
+.subtitle{max-width:760px;color:#e2edfb;font-size:1.05rem;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.meta span{border:1px solid #ffffff55;background:#ffffff13;border-radius:999px;padding:5px 12px;font-size:.84rem}
+main{margin-top:22px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin:18px 0;box-shadow:0 3px 12px #243b5308}
+h2{font-size:1.42rem;margin:0 0 14px;line-height:1.3}
+h3{font-size:1.08rem;margin:22px 0 8px}
+p{margin:8px 0 12px}
+.lead{font-size:1.08rem;color:#29394d}
+.small{font-size:.91rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fbfcfe}
+.kpi b{display:block;font-size:1.38rem;color:var(--blue)}
+.kpi span{font-size:.87rem;color:var(--muted)}
+.callout{border-left:4px solid var(--blue);background:var(--blue-soft);padding:13px 16px;border-radius:8px;margin:14px 0}
+.callout.good{border-color:var(--green);background:var(--green-soft)}
+.callout.warn{border-color:var(--amber);background:var(--amber-soft)}
+.callout.bad{border-color:var(--red);background:var(--red-soft)}
+.toc{columns:2;column-gap:34px;padding-left:22px;margin:0}
+.toc li{break-inside:avoid;margin:5px 0}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+table{width:100%;border-collapse:collapse;margin:12px 0 8px;font-size:.94rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f4f7fb;color:#33465c;font-weight:700}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.77rem;font-weight:750;white-space:nowrap}
+.high{background:var(--red-soft);color:var(--red)}
+.medium{background:var(--amber-soft);color:var(--amber)}
+.low{background:var(--blue-soft);color:var(--blue)}
+.goodbadge{background:var(--green-soft);color:var(--green)}
+pre{background:var(--code);color:var(--code-ink);border-radius:10px;padding:16px 18px;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 15px;white-space:pre}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em}
+:not(pre)>code{background:#eef2f7;padding:2px 5px;border-radius:5px;color:#26384e}
+.section-label{font-size:.77rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:5px}
+.finding{border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+.finding h3{margin:0 0 7px}
+.steps li{margin:7px 0}
+footer{color:var(--muted);text-align:center;font-size:.86rem;padding:18px 8px}
+@media(max-width:700px){.wrap{padding:0 12px 35px;margin:14px auto}header{padding:28px 24px}h1{font-size:1.7rem}.card{padding:20px 18px}.kpis{grid-template-columns:1fr}.toc{columns:1}table{display:block;overflow-x:auto}}
+@media print{body{background:white;font-size:11pt}.wrap{max-width:none;margin:0;padding:0}header{box-shadow:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.card{box-shadow:none;break-inside:avoid;border-color:#cbd5e1}.finding{break-inside:avoid}a{color:inherit;text-decoration:none}pre{white-space:pre-wrap;word-break:break-word;print-color-adjust:exact;-webkit-print-color-adjust:exact}.toc a:after{content:""}footer{padding-bottom:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Tehnički pregled izvornog koda</div>
+  <h1>mychardev — Linux character device driver</h1>
+  <p class="subtitle">Analiza arhitekture, sinhronizacije, blokirajućeg i neblokirajućeg I/O ponašanja, IOCTL komandi i mogućih problema u implementaciji.</p>
+  <div class="meta">
+    <span>Platforma: ARM64 / Buildroot</span>
+    <span>Kernel iz projekta: 6.18.7</span>
+    <span>Datum pregleda: 28. novembar 2026.</span>
+    <span>Format: HTML, spreman za štampu</span>
+  </div>
+</header>
+<main>
+<section class="card">
+  <div class="section-label">Sažetak</div>
+  <h2>Zaključak pregleda</h2>
+  <p class="lead">Implementacija je dobro strukturiran edukativni character driver. Deljeni bafer je zaštićen mutex-om, wait queue mehanizam je smisleno povezan sa promenama stanja, a IOCTL i poll putanje uglavnom prate očekivani obrazac Linux drajvera.</p>
+  <div class="kpis">
+    <div class="kpi"><b>2</b><span>konkretne izmene koje preporučujem kao prioritet</span></div>
+    <div class="kpi"><b>4</b><span>važna ponašanja koja treba eksplicitno definisati</span></div>
+    <div class="kpi"><b>14/14</b><span>grupa runtime testova koje je korisnik prijavio kao uspešne</span></div>
+  </div>
+  <div class="callout good"><b>Šta je dobro:</b> testovi potvrđuju IOCTL validaciju, čitanje/pisanje, wait queue buđenje, signal interruption, POLLIN/POLLOUT i konkurentni pristup iz više procesa. To je dobra funkcionalna pokrivenost za ovaj projekat.</div>
+  <div class="callout bad"><b>Najvažniji problem:</b> <code>copy_from_user()</code> kopira direktno u <code>device_buffer</code>. Ako kopiranje delimično uspe, a zatim naiđe na nevalidnu userspace stranicu, bafer može biti delimično promenjen iako <code>write()</code> vrati <code>-EFAULT</code>.</div>
+  <div class="callout warn"><b>Drugi problem:</b> <code>default_llseek</code> dozvoljava offset iznad fizičkog kapaciteta. Blocking <code>write()</code> na takvoj poziciji može čekati zauvek, jer se <code>buffer_limit</code> nikad ne može povećati iznad <code>BUFFER_SIZE</code>.</div>
+  <p class="small">Ovo je statički pregled koda koji je poslat u razgovoru, uz uvažavanje runtime logova koje je korisnik dostavio. Izveštaj nije rezultat izvršavanja drajvera, kernel testova ili formalne verifikacije.</p>
+</section>
+
+<section class="card">
+  <h2>Sadržaj</h2>
+  <ol class="toc">
+    <li><a href="#architecture">Arhitektura i promenljive</a></li>
+    <li><a href="#lifecycle">Registracija i životni ciklus</a></li>
+    <li><a href="#write">write() i blokirajući upis</a></li>
+    <li><a href="#read">read() i EOF semantika</a></li>
+    <li><a href="#ioctl">IOCTL komande</a></li>
+    <li><a href="#poll">poll() i readiness</a></li>
+    <li><a href="#sync">Mutex, wait queue i READ_ONCE</a></li>
+    <li><a href="#findings">Problemi i preporučene izmene</a></li>
+    <li><a href="#tests">Dodatni testovi</a></li>
+    <li><a href="#summary">Završna ocena</a></li>
+  </ol>
+</section>
+
+<section class="card" id="architecture">
+  <h2>1. Arhitektura i promenljive</h2>
+  <p>Drajver predstavlja jedan globalni memorijski bafer od 256 bajtova. Svi otvoreni descriptor-i rade nad istim podacima; svaki otvoreni <code>struct file</code> ima svoj file offset, dok su podaci i konfiguracija zajednički.</p>
+  <pre>device_buffer[256]        // fizički prostor za podatke
+buffer_size               // kraj trenutno validnog sadržaja
+buffer_limit = 256        // logička maksimalna dozvoljena pozicija
+buffer_clear_generation  // brojač CLEAR operacija
+buffer_mutex              // štiti bafer i stanje
+read_queue                // čitaoci/poll čekaju na dostupnost podataka
+write_queue               // pisci/poll čekaju na prostor ili promenu limita</pre>
+  <table>
+    <thead><tr><th>Promenljiva</th><th>Uloga</th><th>Važna napomena</th></tr></thead>
+    <tbody>
+      <tr><td><code>device_buffer</code></td><td>Stvarni niz podataka.</td><td>Fizički kapacitet je uvek 256 bajtova.</td></tr>
+      <tr><td><code>buffer_size</code></td><td>Najveći validni offset + 1, odnosno kraj sadržaja.</td><td>Nije broj bajtova koji su „potrošeni” čitanjem; <code>read()</code> ne uklanja podatke.</td></tr>
+      <tr><td><code>buffer_limit</code></td><td>Logička granica koju menja <code>MYDEVICE_SET_LIMIT</code>.</td><td>Mora ostati u opsegu 1–256; tvoj IOCTL to validira.</td></tr>
+      <tr><td><code>buffer_clear_generation</code></td><td>Omogućava writer-u da primeti da se dogodio CLEAR dok je čekao.</td><td>Koristi se zajedno sa <code>READ_ONCE/WRITE_ONCE</code>.</td></tr>
+      <tr><td><code>buffer_mutex</code></td><td>Serijalizuje pristup baferu i njegovim metapodacima.</td><td>Ovo je stvarni mehanizam međuprocesne/među-thread sinhronizacije stanja drajvera.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><b>Model uređaja:</b> Ovo je seekable, zajednički memorijski bafer sa file-like offset-ima, a ne FIFO red. Čitanje ne uklanja podatke i različiti descriptor-i mogu čitati isti sadržaj nezavisno.</div>
+</section>
+
+<section class="card" id="lifecycle">
+  <h2>2. Registracija i životni ciklus</h2>
+  <h3><code>mydevice_init()</code></h3>
+  <ol class="steps">
+    <li><code>alloc_chrdev_region()</code> dinamički rezerviše major/minor broj.</li>
+    <li><code>cdev_init()</code> povezuje <code>mydevice_fops</code> sa cdev objektom.</li>
+    <li><code>cdev_add()</code> registruje character device u kernelu.</li>
+    <li><code>class_create()</code> kreira klasu uređaja.</li>
+    <li><code>device_create()</code> izlaže uređaj kao <code>/dev/mydevice</code> preko devtmpfs/udev mehanizma.</li>
+  </ol>
+  <p>Greške pri inicijalizaciji imaju odgovarajuće cleanup grane: uklanja se cdev, klasa ili rezervisani device number, zavisno od toga dokle je inicijalizacija stigla.</p>
+  <h3><code>mydevice_exit()</code></h3>
+  <p>Uklanja device node, klasu, cdev i rezervisani broj. <code>.owner = THIS_MODULE</code> sprečava normalno uklanjanje modula dok postoje otvoreni file descriptor-i koji drže referencu na module.</p>
+  <div class="callout good"><b>Ocena:</b> životni ciklus i osnovne error-cleanup putanje izgledaju ispravno za ovu jednostavnu implementaciju.</div>
+  <h3><code>open()</code> i <code>release()</code></h3>
+  <p>Trenutno samo upisuju poruke u kernel log. To je u redu jer drajver nema per-open stanje. Ako kasnije uvedeš privatne podatke po descriptor-u, <code>open()</code> će ih inicijalizovati u <code>file-&gt;private_data</code>, a <code>release()</code> osloboditi.</p>
+</section>
+
+<section class="card" id="write">
+  <h2>3. <code>mydevice_write()</code> — upis i čekanje</h2>
+  <p>Funkcija prvo uzima <code>buffer_mutex</code>, validira offset i dužinu zahteva, pa računa koliko bajtova može da stane do <code>buffer_limit</code>.</p>
+  <h3>Normalan upis</h3>
+  <pre>bytes_to_write = min_t(size_t, count, buffer_limit - position);</pre>
+  <p>Ako ima mesta za manje bajtova nego što je korisnik tražio, funkcija vraća delimičan upis. To je normalno ponašanje za <code>write()</code>.</p>
+  <h3>Blocking i non-blocking putanja</h3>
+  <ul>
+    <li>Ako je <code>position &gt;= buffer_limit</code> i descriptor ima <code>O_NONBLOCK</code>, vraća se <code>-EAGAIN</code>.</li>
+    <li>U blocking režimu drajver pamti trenutni <code>buffer_clear_generation</code>, otključava mutex i čeka na <code>write_queue</code>.</li>
+    <li>Čekanje se završava kada se limit poveća iznad pozicije ili kada se promeni generation brojač.</li>
+    <li>Ako je uzrok buđenja bio CLEAR, čekajući writer postavlja svoj offset na nulu i ponavlja proveru.</li>
+    <li>Posle uspešnog upisa budi se <code>read_queue</code>.</li>
+  </ul>
+  <div class="callout good"><b>Dobro rešeno:</b> mutex se otključava pre čekanja. Time se omogućava da drugi proces pozove <code>SET_LIMIT</code> ili <code>CLEAR</code>; u suprotnom bi writer mogao da zadrži lock i spreči operaciju koja treba da ga odblokira.</div>
+  <h3>Granica fizičkog bafera</h3>
+  <p>U trenutnoj verziji offset može biti veći od 256 jer je <code>.llseek = default_llseek</code>. Tada <code>buffer_limit &gt; position</code> nikada ne može postati tačno, zato što IOCTL ne dozvoljava limit veći od 256. Blocking <code>write()</code> može ostati u wait queue-u do signala ili CLEAR operacije.</p>
+  <p><b>Preporučena zaštita:</b> odmah posle konverzije offset-a proveriti fizičku granicu, pre čekanja na logički limit:</p>
+  <pre>position = (size_t)*offset;
+
+/* Iznad fizičkog kapaciteta nema mogućeg SET_LIMIT rešenja. */
+if (position >= BUFFER_SIZE)
+{
+    ret = -ENOSPC;
+    goto out;
+}
+
+if (position >= buffer_limit)
+{
+    /* postojeća blocking/non-blocking logika */
+}</pre>
+  <p>Ovim se izbegava neograničeno čekanje kada je offset izvan celog fizičkog uređaja. Offset između trenutnog <code>buffer_limit</code> i 255 i dalje može legitimno da čeka povećanje limita.</p>
+</section>
+
+<section class="card" id="read">
+  <h2>4. <code>mydevice_read()</code> — čitanje i EOF</h2>
+  <p>Funkcija zaključava mutex, proverava offset i računa dostupnu količinu:</p>
+  <pre>bytes_to_read = min_t(size_t, count, buffer_size - position);</pre>
+  <p>Čitanje ne menja <code>buffer_size</code>. Posle uspešnog prenosa u userspace pomera se samo file offset.</p>
+  <h3>Ponašanje kada nema podataka</h3>
+  <table>
+    <thead><tr><th>Stanje</th><th>Trenutno ponašanje</th></tr></thead>
+    <tbody>
+      <tr><td><code>buffer_size == 0</code>, offset 0, <code>O_NONBLOCK</code></td><td>Vraća <code>-EAGAIN</code>.</td></tr>
+      <tr><td><code>buffer_size == 0</code>, offset 0, blocking</td><td>Čeka dok <code>buffer_size &gt; 0</code>, ili dok signal ne prekine čekanje.</td></tr>
+      <tr><td>Offset je na kraju već postojećih podataka</td><td>Vraća 0 — EOF.</td></tr>
+      <tr><td>Offset je veći od trenutnog <code>buffer_size</code></td><td>Vraća 0 — EOF.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><b>Važna odluka o semantici:</b> Blocking <code>read()</code> čeka samo kada je bafer potpuno prazan i offset je nula. Kada čitalac dođe do EOF-a na već postojećem sadržaju, naredni blocking <code>read()</code> vraća 0 i neće čekati da drugi proces kasnije dopiše nove podatke. To je konzistentno sa testovima koji proveravaju EOF, ali nije ponašanje kontinuiranog stream/FIFO uređaja.</div>
+  <p>Ako želiš stream semantiku, treba promeniti uslov tako da blocking čitalac čeka svaki put kada je <code>position &gt;= buffer_size</code>, sa wait uslovom <code>READ_ONCE(buffer_size) &gt; position</code>. Tada se postojeći EOF test mora promeniti: na stream uređaju EOF ne nastaje samo zato što trenutno nema novih podataka; non-blocking režim bi vratio <code>EAGAIN</code>.</p>
+  <h3>Offset nakon CLEAR</h3>
+  <p><code>CLEAR</code> resetuje globalni sadržaj, ali ne resetuje offsete svih otvorenih descriptor-a. Samo writer koji je bio blokiran i primeti promenjen generation brojač vraća svoj offset na nulu. Čitalac sa offset-om većim od nule može nakon CLEAR dobiti EOF. To nije automatski greška, ali treba dokumentovati kao deo ABI ponašanja uređaja.</p>
+</section>
+
+<section class="card" id="ioctl">
+  <h2>5. IOCTL komande</h2>
+  <table>
+    <thead><tr><th>Komanda</th><th>Operacija</th><th>Rezultat</th></tr></thead>
+    <tbody>
+      <tr><td><code>MYDEVICE_CLEAR</code></td><td>Zaključava mutex, nulira ceo bafer, postavlja <code>buffer_size=0</code>, uvećava generation, otključava i budi obe wait queue.</td><td>Vraća 0.</td></tr>
+      <tr><td><code>MYDEVICE_GET_SIZE</code></td><td>Kopira <code>buffer_size</code> u lokalni <code>__u32</code> pod mutex-om, pa posle unlock-a poziva <code>copy_to_user()</code>.</td><td>Vrednost zauzetog opsega.</td></tr>
+      <tr><td><code>MYDEVICE_GET_LIMIT</code></td><td>Isti obrazac za <code>buffer_limit</code>.</td><td>Trenutni logički limit.</td></tr>
+      <tr><td><code>MYDEVICE_SET_LIMIT</code></td><td>Preuzima <code>__u32</code> sa <code>copy_from_user()</code>, validira 1–256, zaključava mutex i odbija limit manji od <code>buffer_size</code>.</td><td><code>EINVAL</code>, <code>EBUSY</code> ili uspeh.</td></tr>
+    </tbody>
+  </table>
+  <p>IOCTL grane su dobro organizovane: korisnički podaci se kopiraju pre uzimanja mutex-a u SET_LIMIT putanji, a GET operacije uzimaju konzistentnu lokalnu kopiju pod lock-om i kopiraju je u userspace nakon unlock-a.</p>
+  <p>Provere <code>arg == 0</code> daju <code>-EFAULT</code>, a <code>copy_to_user()</code>/<code>copy_from_user()</code> pokrivaju i nevalidne adrese koje nisu NULL. Nepoznata komanda vraća <code>-ENOTTY</code>.</p>
+  <div class="callout warn"><b>Kompatibilnost:</b> Ako želiš da 32-bitni userspace programi rade na ARM64 kernelu sa uključenim compat režimom, razmotri dodavanje <code>.compat_ioctl = compat_ptr_ioctl</code> uz odgovarajuće zaglavlje. Ako podržavaš isključivo native AArch64 userspace, ovo nije obavezno.</div>
+</section>
+
+<section class="card" id="poll">
+  <h2>6. <code>mydevice_poll()</code> — readiness</h2>
+  <p>Funkcija prvo registruje descriptor na obe wait queue preko <code>poll_wait()</code>, a zatim pod mutex-om proverava trenutno stanje. Ovakav redosled je važan: registracija pre provere stanja smanjuje rizik da se promena dogodi između provere i prijavljivanja čekanja.</p>
+  <pre>if (position >= 0 && position &lt; buffer_size)
+    mask |= POLLIN | POLLRDNORM;
+
+if (position >= 0 && position &lt; buffer_limit)
+    mask |= POLLOUT | POLLWRNORM;</pre>
+  <ul>
+    <li><code>POLLIN</code>: na trenutnom file offset-u postoji podatak za čitanje.</li>
+    <li><code>POLLOUT</code>: na trenutnom file offset-u postoji bar jedan bajt prostora za upis.</li>
+    <li>Upis budi <code>read_queue</code>; CLEAR budi obe queue; SET_LIMIT budi <code>write_queue</code>.</li>
+  </ul>
+  <div class="callout good"><b>Ocena:</b> logika prijave readiness događaja i raspored <code>poll_wait()</code> / provera stanja su dobri za ovaj model uređaja.</div>
+</section>
+
+<section class="card" id="sync">
+  <h2>7. Mutex, wait queue i READ_ONCE/WRITE_ONCE</h2>
+  <h3><code>buffer_mutex</code></h3>
+  <p>Mutex štiti čitanje i promenu <code>device_buffer</code>, <code>buffer_size</code>, <code>buffer_limit</code> i generation brojača. Pošto je mutex sleepable lock, dozvoljeno je da se koristi u sistemskim pozivima koji mogu da spavaju.</p>
+  <h3><code>wait_event_interruptible()</code></h3>
+  <p>Pre čekanja se mutex otključava; uslov čekanja se proverava bez mutex-a preko <code>READ_ONCE()</code>. <code>wait_event_interruptible()</code> proverava uslov i pre spavanja, pa promena koja se desila neposredno pre ulaska u wait ne mora biti izgubljena.</p>
+  <h3><code>READ_ONCE()</code> i <code>WRITE_ONCE()</code></h3>
+  <p>U ovom kodu se koriste za vrednosti koje se čitaju u wait uslovima bez mutex-a. One nisu zamena za mutex i same ne obezbeđuju međusobno isključivanje; služe da se pojedinačni pristupi ne optimizuju/razbijaju na nepredvidiv način. Stanje se i dalje menja pod mutex-om.</p>
+  <h3>Wake-up mapa</h3>
+  <table>
+    <thead><tr><th>Događaj</th><th>Queue koja se budi</th><th>Zašto</th></tr></thead>
+    <tbody>
+      <tr><td>Uspešan write</td><td><code>read_queue</code></td><td>Podaci mogu postati čitljivi; POLLIN se može promeniti.</td></tr>
+      <tr><td>SET_LIMIT</td><td><code>write_queue</code></td><td>Blokirani pisci možda sada imaju prostor; POLLOUT se može promeniti.</td></tr>
+      <tr><td>CLEAR</td><td>Obe</td><td>Blokirani writer detektuje generation promenu; poll readiness se ponovo procenjuje; čitalac proverava novo stanje.</td></tr>
+    </tbody>
+  </table>
+  <p>Buđenje čitaoca nakon CLEAR ne znači da će čitanje odmah uspeti: njegov wait uslov je <code>buffer_size &gt; 0</code>, pa će se vratiti u čekanje ako bafer ostaje prazan. To je očekivano.</p>
+</section>
+
+<section class="card" id="findings">
+  <h2>8. Problemi i preporučene izmene</h2>
+  <div class="finding">
+    <div class="section-label">Problem 1 · prioritet visok</div>
+    <h3>Delimičan <code>copy_from_user()</code> može promeniti bafer iako write ne uspe</h3>
+    <span class="badge high">Stvarna greška integriteta podataka</span>
+    <p>Trenutni kod kopira direktno u globalni bafer:</p>
+    <pre>if (copy_from_user(device_buffer + position,
+                   user_buffer,
+                   bytes_to_write))
+{
+    ret = -EFAULT;
+    goto out;
+}</pre>
+    <p><code>copy_from_user()</code> može kopirati početni deo podataka, a zatim naići na nevalidnu stranicu i prijaviti grešku. Tada je deo <code>device_buffer</code> već promenjen, ali funkcija vraća <code>-EFAULT</code> i ne pomera offset niti ažurira <code>buffer_size</code>. Ako je upis bio overwrite, postojeći sadržaj može biti oštećen, a GET_SIZE neće pokazati promenu.</p>
+    <p><b>Preporučena izmena:</b> prvo kopirati u privremeni kernel bafer, pa tek kada je ceo user-copy uspešan promeniti <code>device_buffer</code>. Pošto je fizički bafer 256 bajtova, lokalni staging bafer je mali i ograničen.</p>
+    <pre>/* Dodati lokalno u mydevice_write(): */
+char staging[BUFFER_SIZE];
+
+/* Posle izračunavanja bytes_to_write: */
+if (copy_from_user(staging, user_buffer, bytes_to_write))
+{
+    ret = -EFAULT;
+    goto out;
+}
+
+/* Menjamo globalni bafer tek nakon potpunog kopiranja. */
+memcpy(device_buffer + position, staging, bytes_to_write);</pre>
+    <p>Ostatak ažuriranja offset-a i <code>buffer_size</code> može ostati posle <code>memcpy()</code>. <code>bytes_to_write</code> je najviše 256 zato što je <code>position &lt; buffer_limit &lt;= BUFFER_SIZE</code>.</p>
+    <div class="callout warn"><b>Napomena:</b> staging bafer rešava delimičnu izmenu globalnog bafera, ali <code>copy_from_user()</code> se i dalje izvršava dok je mutex zaključan. To je dozvoljeno, ali može produžiti vreme tokom kog drugi procesi čekaju na mutex.</div>
+  </div>
+  <div class="finding">
+    <div class="section-label">Problem 2 · prioritet srednji</div>
+    <h3>Blocking write može čekati na offset-u iznad fizičkog kapaciteta</h3>
+    <span class="badge medium">Moguće neograničeno čekanje</span>
+    <p><code>default_llseek</code> dozvoljava korisniku da postavi file offset i iznad 256. U tom slučaju nijedna dozvoljena vrednost <code>buffer_limit</code> ne može zadovoljiti uslov <code>buffer_limit &gt; position</code>. Writer će ostati u wait queue-u do signala ili CLEAR-a.</p>
+    <p><b>Preporučena izmena:</b> odmah vratiti <code>-ENOSPC</code> kada je pozicija na ili iznad fizičkog kapaciteta, pre postojeće logike čekanja na logički limit:</p>
+    <pre>position = (size_t)*offset;
+
+if (position >= BUFFER_SIZE)
+{
+    ret = -ENOSPC;
+    goto out;
+}
+
+if (position >= buffer_limit)
+{
+    /* postojeći O_NONBLOCK / wait_event_interruptible kod */
+}</pre>
+    <p>Posle ove provere, writer na offset-u 0–255 može čekati povećanje logičkog limita; offset od 256 naviše ne može postati upisiv ni pod kojim <code>SET_LIMIT</code> pozivom.</p>
+  </div>
+  <div class="finding">
+    <div class="section-label">Poboljšanje 3 · performanse</div>
+    <h3>Mutex se drži tokom user-copy operacija</h3>
+    <span class="badge low">Nije automatski bug</span>
+    <p><code>copy_from_user()</code> i <code>copy_to_user()</code> mogu da izazovu page fault i spavanje. Pošto se trenutno pozivaju dok je <code>buffer_mutex</code> zaključan, spor ili neispravan userspace memorijski pristup može zadržati mutex i odložiti druge read/write/IOCTL/poll operacije.</p>
+    <p>Za mali edukativni uređaj ovo je prihvatljivo i jednostavno za razumevanje. Sledeći korak za optimizaciju je kopiranje podataka u lokalni kernel staging bafer pod mutex-om, otključavanje mutex-a, pa zatim user-copy. Kod <code>read()</code> je to jednostavnije: napravi se snapshot u staging baferu pod lock-om, a <code>copy_to_user()</code> se obavi posle unlock-a. Treba pažljivo definisati da je trenutak snapshot-a linearizacijska tačka čitanja.</p>
+  </div>
+  <div class="finding">
+    <div class="section-label">Dizajn 4 · semantika uređaja</div>
+    <h3>Blocking read na EOF-u ne čeka nove podatke</h3>
+    <span class="badge medium">Potrebna eksplicitna odluka</span>
+    <p>Trenutna implementacija blokira samo ako je bafer prazan i offset 0. Ako je čitalac došao do kraja ranije upisanih podataka, dobija 0. Ako drugi proces kasnije dopiše još podataka, naredni read sa starim offset-om i dalje može vratiti EOF ako je offset i dalje na kraju novog sadržaja.</p>
+    <p>Ako je namera file-like bafer, zadrži ovo i dokumentuj. Ako je namera stream uređaj, promeni read wait uslov u <code>buffer_size &gt; position</code> za svaki blocking read na kraju trenutnih podataka, a EOF test zameni testom čekanja i non-blocking <code>EAGAIN</code>.</p>
+  </div>
+  <div class="finding">
+    <div class="section-label">Poboljšanje 5 · API kompatibilnost</div>
+    <h3>Compat IOCTL za 32-bitne aplikacije na ARM64</h3>
+    <span class="badge low">Opcionalno</span>
+    <p>Ako je kernel konfigurisan da podržava 32-bitne userspace procese i želiš da tvoj driver prihvata te aplikacije, dodaj compat ioctl handler, tipično <code>.compat_ioctl = compat_ptr_ioctl</code>, uz odgovarajuće kernel zaglavlje. Za native AArch64 aplikacije koje koristiš u QEMU testovima ovo nije potrebno.</p>
+  </div>
+  <div class="finding">
+    <div class="section-label">Poboljšanje 6 · održavanje</div>
+    <h3>Kernel log poruke za svaki read/write</h3>
+    <span class="badge low">Kvalitet/performance</span>
+    <p><code>pr_info()</code> za svaki read/write može brzo popuniti kernel log i usporiti testove pri većem broju operacija. Razmotri <code>pr_debug()</code> za detaljne poruke ili rate-limited logging za događaje koji se često ponavljaju.</p>
+    <p>U porukama se pojavljuje i tipografska greška <code>writen</code>; promeni u <code>written</code>.</p>
+  </div>
+</section>
+
+<section class="card" id="tests">
+  <h2>9. Dodatni testovi koje preporučujem</h2>
+  <p>Postojećih 14 grupa testova dobro pokrivaju osnovne funkcionalnosti. Sledeći testovi ciljaju rubne slučajeve koje postojeći logovi ne potvrđuju.</p>
+  <table>
+    <thead><tr><th>Test</th><th>Postupak</th><th>Očekivanje posle preporučene izmene</th></tr></thead>
+    <tbody>
+      <tr><td>Delimičan invalid source pointer</td><td>Mapirati dve uzastopne stranice, drugu zaštititi sa <code>PROT_NONE</code>, a source pointer postaviti pri kraju prve stranice tako da kopiranje pređe granicu. Pre toga u bafer upisati poznat sadržaj i pokušati overwrite.</td><td><code>write()</code> vraća <code>EFAULT</code>, a prethodni sadržaj u <code>device_buffer</code> ostaje netaknut. Ovaj test proverava staging fix; običan NULL pointer test ne proverava delimičan copy.</td></tr>
+      <tr><td>Write iznad fizičkog kapaciteta</td><td><code>lseek(fd, BUFFER_SIZE, SEEK_SET)</code>, zatim blocking <code>write(fd, "X", 1)</code>.</td><td>Odmah vraća <code>ENOSPC</code>, ne ostaje u wait queue-u.</td></tr>
+      <tr><td>Blocking read posle EOF-a</td><td>Upisati i pročitati postojeće podatke, zatim iz drugog procesa dopisati nove. Pozvati read ponovo sa istim reader descriptor-om.</td><td>Rezultat zavisi od izabrane semantike: EOF odmah za file-like model; blokiranje pa novi podaci za stream model.</td></tr>
+      <tr><td>CLEAR sa više otvorenih descriptor-a</td><td>Otvoriti dva descriptor-a, pomeriti jedan offset, pozvati CLEAR preko drugog, zatim čitati/pisati preko prvog.</td><td>Potvrditi i dokumentovati da CLEAR briše zajedničke podatke, ali ne resetuje sve file offset-e.</td></tr>
+      <tr><td>Više konkurentnih čitalaca</td><td>Više procesa čita preko odvojenih descriptor-a i preko zajedničkog descriptor-a.</td><td>Odvojeni descriptor-i imaju nezavisne offset-e; zajednički open-file opis koristi zajednički file offset. Ne sme biti korupcije podataka.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><b>Bezbedno izvođenje:</b> test sa <code>PROT_NONE</code> treba da koristi dva <code>mmap()</code> regiona i pažljivo ograničenu dužinu. Test offset-a 256 treba pokrenuti tek nakon dodavanja fizičke granice ili sa watchdog alarmom, jer stara blocking implementacija može da čeka.</div>
+</section>
+
+<section class="card" id="summary">
+  <h2>10. Završna ocena</h2>
+  <table>
+    <thead><tr><th>Oblast</th><th>Ocena pregleda</th><th>Komentar</th></tr></thead>
+    <tbody>
+      <tr><td>Registracija i cleanup</td><td><span class="badge goodbadge">Dobro</span></td><td>Greške inicijalizacije imaju odgovarajuće cleanup grane.</td></tr>
+      <tr><td>IOCTL validacija</td><td><span class="badge goodbadge">Dobro</span></td><td>Validacija pokazivača, opsega limita i EBUSY logika su konzistentni.</td></tr>
+      <tr><td>Mutex i wait queue</td><td><span class="badge goodbadge">Dobro</span></td><td>Mutex se oslobađa pre čekanja; uslovi buđenja su povezani sa odgovarajućim promenama.</td></tr>
+      <tr><td>poll()</td><td><span class="badge goodbadge">Dobro</span></td><td>Wait queue registracija prethodi proveri stanja; POLLIN/POLLOUT mapiranje odgovara modelu.</td></tr>
+      <tr><td>User-copy integritet</td><td><span class="badge high">Potrebna izmena</span></td><td>Staging buffer je potreban da neuspešan delimični copy ne menja globalni bafer.</td></tr>
+      <tr><td>Offset iznad 256</td><td><span class="badge medium">Potrebna izmena</span></td><td>Blokirajući writer može čekati na fizički nedostižnoj poziciji.</td></tr>
+      <tr><td>EOF / stream semantika</td><td><span class="badge medium">Definisati</span></td><td>Trenutno je ponašanje file-like, a ne kontinuirani stream.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout good"><b>Preporučen redosled rada:</b> (1) dodati staging bafer u write, (2) dodati fizičku offset proveru u write, (3) dodati dva nova regresiona testa, (4) dokumentovati EOF/CLEAR semantiku, (5) tek onda razmatrati optimizaciju user-copy operacija.</div>
+  <p class="lead">Sveukupno: dobra i prilično kompletna edukativna implementacija. Sa dve navedene korekcije i eksplicitno definisanom read/EOF semantikom, osnova drajvera biće znatno robusnija.</p>
+</section>
+</main>
+<footer>Izveštaj je zasnovan na C kodu i runtime rezultatima koje je korisnik dostavio. Za PDF: otvori HTML u browseru i izaberi Print → Save as PDF.</footer>
+</div>
+</body>
+</html>
