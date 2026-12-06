@@ -1052,11 +1052,6 @@ deps_mychardev.o := \
   /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/device/driver.h \
   /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/device.h \
   /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/pm_wakeup.h \
-  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/poll.h \
-  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/poll.h \
-  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/generated/uapi/asm/poll.h \
-  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/asm-generic/poll.h \
-  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/eventpoll.h \
   mychardev_ioctl.h \
 
 mychardev.o: $(deps_mychardev.o)
