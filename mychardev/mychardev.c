@@ -12,6 +12,10 @@
 #include <linux/mutex.h>
 #include <linux/errno.h>
 
+#include <linux/poll.h>
+#include <linux/wait.h>
+
+#include <linux/slab.h>
 // MYCHARDEV
 #include "mychardev_ioctl.h"
 
@@ -32,10 +36,45 @@ static struct class *tempsensor_class;
 
 static struct device *tempsensor_device;
 
-static __s32 temperature_millicelsius = 25000;
+#define START_TEMP 25000
+
+static __s32 temperature_millicelsius = START_TEMP;
+
+static __s32 min_recorded_temperature = START_TEMP;
+
+static __s32 max_recorded_temperature = START_TEMP;
+static __s32 alarm_threshold = 50000;
+
+static bool alarm_active = false;
+
+static unsigned long measurement_count = 0;
 
 static DEFINE_MUTEX(temperature_mutex);
 
+static DECLARE_WAIT_QUEUE_HEAD(temperature_wait_queue);
+
+static unsigned long measurement_generation = 0;
+
+// TYPEDEF
+
+typedef long (*tempsensor_ioctl_fn)(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+// STRUCT
+struct tempsensor_ioctl_entry
+{
+    unsigned int cmd;
+
+    tempsensor_ioctl_fn handler;
+};
+
+struct tempsensor_file_data
+{
+    unsigned long last_seen_generation;
+};
 
 // FUNCTION PROTOTYPES
 
@@ -73,6 +112,543 @@ static long tempsensor_ioctl(
     unsigned long arg
 );
 
+static __poll_t tempsensor_poll(
+    struct file *file,
+    struct poll_table_struct *wait
+);
+
+static long ioctl_get_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_get_min_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_get_max_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_get_min_recorded_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_get_max_recorded_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_get_threshold(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_get_alarm_status(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_reset_stats(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+static long ioctl_set_threshold(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+);
+
+//IOCTL FUNCTIONS IMPELEMNTATION
+
+static long ioctl_get_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 current_temperature;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    current_temperature = temperature_millicelsius;
+
+    mutex_unlock(&temperature_mutex);
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &current_temperature,
+            sizeof(current_temperature)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl temperature read (%d mC)\n",
+        current_temperature
+    );
+
+    return 0;
+}
+
+static long ioctl_get_min_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 min_temperature;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    min_temperature = MIN_TEMPERATURE_MILLICELSIUS;
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &min_temperature,
+            sizeof(min_temperature)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl min temperature read (%d mC)\n",
+        min_temperature
+    );
+
+    return 0;
+}
+
+static long ioctl_get_max_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 max_temperature;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    max_temperature = MAX_TEMPERATURE_MILLICELSIUS;
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &max_temperature,
+            sizeof(max_temperature)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl max temperature read (%d mC)\n",
+        max_temperature
+    );
+
+    return 0;
+}
+
+static long ioctl_get_min_recorded_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 current_min_recorded_temperature;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    current_min_recorded_temperature = min_recorded_temperature;
+
+    mutex_unlock(&temperature_mutex);
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &current_min_recorded_temperature,
+            sizeof(current_min_recorded_temperature)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl min recorded temperature read (%d mC)\n",
+        current_min_recorded_temperature
+    );
+
+    return 0;
+}
+
+static long ioctl_get_max_recorded_temperature(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 current_max_recorded_temperature;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    current_max_recorded_temperature = max_recorded_temperature;
+
+    mutex_unlock(&temperature_mutex);
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &current_max_recorded_temperature,
+            sizeof(current_max_recorded_temperature)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl max recorded temperature read (%d mC)\n",
+        current_max_recorded_temperature
+    );
+
+    return 0;
+}
+
+static long ioctl_get_threshold(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 current_threshold;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    current_threshold = alarm_threshold;
+
+    mutex_unlock(&temperature_mutex);
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &current_threshold,
+            sizeof(current_threshold)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl alarm threshold read (%d mC)\n",
+        current_threshold
+    );
+
+    return 0;
+}
+
+static long ioctl_get_alarm_status(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 current_alarm_status;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    current_alarm_status = alarm_active;
+
+    mutex_unlock(&temperature_mutex);
+
+    if (copy_to_user(
+            (__s32 __user *)arg,
+            &current_alarm_status,
+            sizeof(current_alarm_status)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    pr_info(
+        "tempsensor: ioctl alarm status read (%d mC)\n",
+        current_alarm_status
+    );
+
+    return 0;
+}
+
+static long ioctl_reset_stats(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 current_temperature;
+
+    (void)file;
+    (void)cmd;
+    (void)arg;
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    current_temperature = temperature_millicelsius;
+
+    min_recorded_temperature = current_temperature;
+    max_recorded_temperature = current_temperature;
+
+    measurement_count = 0;
+
+    mutex_unlock(&temperature_mutex);
+
+    pr_info(
+        "tempsensor: statistics reset | "
+        "current: %d mC | "
+        "min: %d mC | "
+        "max: %d mC\n",
+        current_temperature,
+        current_temperature,
+        current_temperature
+    );
+
+    return 0;
+}
+
+static long ioctl_set_threshold(
+    struct file *file,
+    unsigned int cmd,
+    unsigned long arg
+)
+{
+    __s32 new_threshold;
+
+    __s32 current_temperature;
+
+    bool current_alarm_active;
+
+    (void)file;
+    (void)cmd;
+
+    if (arg == 0)
+    {
+        return -EFAULT;
+    }
+
+    if (copy_from_user(
+            &new_threshold,
+            (__s32 __user *)arg,
+            sizeof(new_threshold)
+        ))
+    {
+        return -EFAULT;
+    }
+
+    if (
+        new_threshold < MIN_TEMPERATURE_MILLICELSIUS ||
+        new_threshold > MAX_TEMPERATURE_MILLICELSIUS
+    )
+    {
+        return -ERANGE;
+    }
+
+    if (mutex_lock_interruptible(&temperature_mutex))
+    {
+        return -ERESTARTSYS;
+    }
+
+    alarm_threshold = new_threshold;
+
+    alarm_active = (temperature_millicelsius >= alarm_threshold);
+
+    current_temperature = temperature_millicelsius;
+    current_alarm_active = alarm_active;
+
+    mutex_unlock(&temperature_mutex);
+
+    pr_info(
+        "tempsensor: alarm threshold updated | "
+        "threshold: %d mC | "
+        "current: %d mC | "
+        "alarm: %s\n",
+        new_threshold,
+        current_temperature,
+        current_alarm_active ? "ACTIVE" : "INACTIVE"
+    );
+
+    return 0;
+}
+
+//IOCTL ARRAYS
+
+static const struct tempsensor_ioctl_entry io_read[] ={
+    {
+        0,
+        NULL
+    },
+    {
+        TEMPSENSOR_GET_TEMPERATURE,
+        ioctl_get_temperature
+    },
+    {
+        TEMPSENSOR_GET_MIN_TEMPERATURE,
+        ioctl_get_min_temperature
+    },
+    {
+        TEMPSENSOR_GET_MAX_TEMPERATURE,
+        ioctl_get_max_temperature
+    },
+    {
+        TEMPSENSOR_GET_MIN_RECORDED_TEMPERATURE,
+        ioctl_get_min_recorded_temperature
+    },
+    {
+        TEMPSENSOR_GET_MAX_RECORDED_TEMPERATURE,
+        ioctl_get_max_recorded_temperature
+    },
+    {
+        TEMPSENSOR_GET_THRESHOLD,
+        ioctl_get_threshold
+    },
+    {
+        TEMPSENSOR_GET_ALARM_STATUS,
+        ioctl_get_alarm_status
+    }
+};
+
+static const struct tempsensor_ioctl_entry io[] ={
+    {
+        0, 
+        NULL
+    },
+    {
+        TEMPSENSOR_RESET_STATS,
+        ioctl_reset_stats
+    }
+};
+
+static const struct tempsensor_ioctl_entry io_write[] ={
+    {
+        0, 
+        NULL
+    },
+    {
+        TEMPSENSOR_SET_THRESHOLD,
+        ioctl_set_threshold
+    }
+};
+
+static const struct tempsensor_ioctl_entry *const ioctl_groups[3] = {
+    io_read,
+    io,
+    io_write,
+};
+
+static int tempsensor_get_group_index(unsigned int type)
+{
+    switch(type)
+    {
+        case TEMPSENSOR_MAGIC_READ:{
+            return 0;
+        }
+        
+        case TEMPSENSOR_MAGIC_IO:{
+            return 1;
+        }
+        
+        case TEMPSENSOR_MAGIC_WRITE:{
+            return 2;
+        }
+
+        default:{
+            return -1;
+        }
+    }
+}
+
+static const unsigned int ioctl_group_sizes[3] =
+{
+    ARRAY_SIZE(io_read),
+    ARRAY_SIZE(io),
+    ARRAY_SIZE(io_write)
+};
 
 // FILE OPERATIONS
 
@@ -88,8 +664,11 @@ static const struct file_operations tempsensor_fops =
 
     .llseek         = default_llseek,
 
+    .poll           = tempsensor_poll,
+
     .unlocked_ioctl = tempsensor_ioctl,
 };
+
 
 
 // OPEN
@@ -99,8 +678,20 @@ static int tempsensor_open(
     struct file *file
 )
 {
+    struct tempsensor_file_data *data;
+
     (void)inode;
-    (void)file;
+
+    data = kzalloc(sizeof(*data), GFP_KERNEL);
+
+    if (data == NULL)
+    {
+        return -ENOMEM;
+    }
+
+    data->last_seen_generation = READ_ONCE(measurement_generation);
+
+    file->private_data = data;
 
     pr_info("tempsensor: device opened\n");
 
@@ -116,7 +707,9 @@ static int tempsensor_release(
 )
 {
     (void)inode;
-    (void)file;
+
+    kfree(file->private_data);
+    file->private_data = NULL;
 
     pr_info("tempsensor: device closed\n");
 
@@ -134,6 +727,14 @@ static ssize_t tempsensor_write(
 )
 {
     __s32 new_temperature;
+
+    __s32 min_temperature;
+    __s32 max_temperature;
+    __s32 current_threshold;
+
+    unsigned long current_measurement_count;
+
+    bool current_alarm_active;
 
     (void)file;
 
@@ -181,13 +782,53 @@ static ssize_t tempsensor_write(
 
     temperature_millicelsius = new_temperature;
 
+    if(temperature_millicelsius < min_recorded_temperature)
+    {
+        min_recorded_temperature = temperature_millicelsius;
+    }
+
+    if(temperature_millicelsius > max_recorded_temperature)
+    {
+        max_recorded_temperature = temperature_millicelsius;
+    }
+
+    measurement_count++;
+
+    WRITE_ONCE(
+        measurement_generation,
+        measurement_generation + 1
+    );
+
+    alarm_active = (temperature_millicelsius >= alarm_threshold);
+
+    min_temperature = min_recorded_temperature;
+    max_temperature = max_recorded_temperature;
+
+    current_threshold = alarm_threshold;
+
+    current_measurement_count = measurement_count;
+
+    current_alarm_active = alarm_active;
+
     mutex_unlock(&temperature_mutex);
+
+    wake_up_interruptible(&temperature_wait_queue);
 
     *offset += sizeof(new_temperature);
 
     pr_info(
-        "tempsensor: temperature updated to %d mC\n",
-        new_temperature
+    "tempsensor: measurement #%lu | "
+    "current: %d mC | "
+    "min: %d mC | "
+    "max: %d mC | "
+    "threshold: %d mC | "
+    "alarm: %s\n",
+    current_measurement_count,
+    new_temperature,
+    min_temperature,
+    max_temperature,
+    current_threshold,
+    current_alarm_active ? "ACTIVE" : "INACTIVE"
     );
 
     return sizeof(new_temperature);
@@ -203,28 +844,24 @@ static ssize_t tempsensor_read(
     loff_t *offset
 )
 {
+    struct tempsensor_file_data *data;
+
     __s32 current_temperature;
 
-    (void)file;
+    unsigned long current_generation;
 
-    if (*offset < 0)
+    data = file->private_data;
+
+    if (data == NULL)
     {
         return -EINVAL;
     }
+
+    (void)offset;
 
     if (count == 0)
     {
         return 0;
-    }
-
-    if (*offset >= sizeof(current_temperature))
-    {
-        return 0;
-    }
-
-    if (*offset != 0)
-    {
-        return -EINVAL;
     }
 
     if (count < sizeof(current_temperature))
@@ -239,6 +876,8 @@ static ssize_t tempsensor_read(
 
     current_temperature = temperature_millicelsius;
 
+    current_generation = measurement_generation;
+
     mutex_unlock(&temperature_mutex);
 
     if (copy_to_user(
@@ -250,7 +889,10 @@ static ssize_t tempsensor_read(
         return -EFAULT;
     }
 
-    *offset += sizeof(current_temperature);
+    WRITE_ONCE(
+        data->last_seen_generation,
+        current_generation
+    );
 
     pr_info(
         "tempsensor: temperature read (%d mC)\n",
@@ -268,56 +910,65 @@ static long tempsensor_ioctl(
     unsigned int cmd,
     unsigned long arg
 )
-{
-    __s32 current_temperature;
+{    
+    int ioctl_groups_index;
+    int ioctl_in_group_index;
 
-    (void)file;
+    const struct tempsensor_ioctl_entry *entry;
 
-    switch (cmd)
+    ioctl_groups_index = 
+        tempsensor_get_group_index(_IOC_TYPE(cmd));
+
+    if(ioctl_groups_index < 0 )
     {
-        case TEMPSENSOR_GET_TEMPERATURE:
-        {
-            if (arg == 0)
-            {
-                return -EFAULT;
-            }
-
-            if (mutex_lock_interruptible(&temperature_mutex))
-            {
-                return -ERESTARTSYS;
-            }
-
-            current_temperature = temperature_millicelsius;
-
-            mutex_unlock(&temperature_mutex);
-
-            if (copy_to_user(
-                    (__s32 __user *)arg,
-                    &current_temperature,
-                    sizeof(current_temperature)
-                ))
-            {
-                return -EFAULT;
-            }
-
-            pr_info(
-                "tempsensor: ioctl temperature read (%d mC)\n",
-                current_temperature
-            );
-
-            break;
-        }
-
-        default:
-        {
-            return -ENOTTY;
-        }
+        return -ENOTTY;
     }
 
-    return 0;
+    ioctl_in_group_index = _IOC_NR(cmd);
+
+    if(ioctl_in_group_index >= ioctl_group_sizes[ioctl_groups_index])
+    {
+        return -ENOTTY;
+    }
+
+    entry = &ioctl_groups[ioctl_groups_index][ioctl_in_group_index];
+
+    if(entry->handler == NULL || entry->cmd != cmd)
+    {
+        return -ENOTTY;
+    }
+
+    return entry->handler(file, cmd, arg);
 }
 
+static __poll_t tempsensor_poll(
+    struct file *file,
+    struct poll_table_struct *wait
+)
+{
+    struct tempsensor_file_data *data;
 
+    __poll_t mask = 0;
+
+    data = file->private_data;
+
+    if (data == NULL)
+    {
+        return POLLERR;
+    }
+
+    poll_wait(file, &temperature_wait_queue, wait);
+
+    if (
+        READ_ONCE(measurement_generation) !=
+        READ_ONCE(data->last_seen_generation)
+    )
+    {
+        mask |= POLLIN | POLLRDNORM;
+    }
+
+    return mask;
+}
 // INIT
 
 static int __init tempsensor_init(void)
