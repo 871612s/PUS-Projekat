@@ -3,7 +3,6 @@
 import socket
 import sys
 
-
 SOCKET_PATH = "/tmp/sensor_emulator.sock"
 
 
@@ -17,17 +16,29 @@ def send_command(command):
 
             client.sendall((command + "\n").encode("ascii"))
 
-            response = client.makefile("r").readline()
+            response = client.makefile("r").readline().strip()
 
-            print(response.strip())
+            print(response)
+
+            if response.startswith("ERROR"):
+                return 1
+
+            return 0
 
     except FileNotFoundError:
 
         print("ERROR: Sensor emulator is not running.")
+        return 1
 
     except ConnectionRefusedError:
 
         print("ERROR: Cannot connect to sensor emulator.")
+        return 1
+
+    except OSError as error:
+
+        print(f"ERROR: {error}")
+        return 1
 
 
 def main():
@@ -38,22 +49,24 @@ def main():
         print("  sensor_control.py get")
         print("  sensor_control.py set <temperature>")
 
-        return
+        return 1
 
     command = sys.argv[1]
 
     if command == "get" and len(sys.argv) == 2:
 
-        send_command("GET")
+        return send_command("GET")
 
     elif command == "set" and len(sys.argv) == 3:
 
-        send_command(f"SET {sys.argv[2]}")
+        return send_command(f"SET {sys.argv[2]}")
 
     else:
 
         print("Invalid command.")
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
+    
