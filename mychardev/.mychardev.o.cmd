@@ -1057,6 +1057,196 @@ deps_mychardev.o := \
   /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/generated/uapi/asm/poll.h \
   /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/asm-generic/poll.h \
   /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/eventpoll.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/pci.h \
+    $(wildcard include/config/PCI_IOV) \
+    $(wildcard include/config/PCIEAER) \
+    $(wildcard include/config/PCIEPORTBUS) \
+    $(wildcard include/config/PCIEASPM) \
+    $(wildcard include/config/HOTPLUG_PCI_PCIE) \
+    $(wildcard include/config/PCIE_PTM) \
+    $(wildcard include/config/PCI_MSI) \
+    $(wildcard include/config/PCIE_DPC) \
+    $(wildcard include/config/PCI_ATS) \
+    $(wildcard include/config/PCI_PRI) \
+    $(wildcard include/config/PCI_PASID) \
+    $(wildcard include/config/PCI_P2PDMA) \
+    $(wildcard include/config/PCI_DOE) \
+    $(wildcard include/config/PCI_NPEM) \
+    $(wildcard include/config/PCIE_TPH) \
+    $(wildcard include/config/PCI_DOMAINS_GENERIC) \
+    $(wildcard include/config/PCI) \
+    $(wildcard include/config/HOTPLUG_PCI) \
+    $(wildcard include/config/DEBUG_FS) \
+    $(wildcard include/config/PCI_DOMAINS) \
+    $(wildcard include/config/PCI_QUIRKS) \
+    $(wildcard include/config/PCI_MMCONFIG) \
+    $(wildcard include/config/ACPI_MCFG) \
+    $(wildcard include/config/X86) \
+    $(wildcard include/config/EEH) \
+    $(wildcard include/config/S390) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/mod_devicetable.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/mei.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/mei_uuid.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/interrupt.h \
+    $(wildcard include/config/IRQ_FORCED_THREADING) \
+    $(wildcard include/config/GENERIC_IRQ_PROBE) \
+    $(wildcard include/config/IRQ_TIMINGS) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/irqreturn.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/hardirq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/context_tracking_state.h \
+    $(wildcard include/config/CONTEXT_TRACKING_USER) \
+    $(wildcard include/config/CONTEXT_TRACKING) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/ftrace_irq.h \
+    $(wildcard include/config/HWLAT_TRACER) \
+    $(wildcard include/config/OSNOISE_TRACER) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/vtime.h \
+    $(wildcard include/config/VIRT_CPU_ACCOUNTING) \
+    $(wildcard include/config/IRQ_TIME_ACCOUNTING) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/hardirq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/irq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/irq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/kvm_arm.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/esr.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/hardirq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/irq.h \
+    $(wildcard include/config/GENERIC_IRQ_EFFECTIVE_AFF_MASK) \
+    $(wildcard include/config/GENERIC_IRQ_IPI) \
+    $(wildcard include/config/IRQ_DOMAIN_HIERARCHY) \
+    $(wildcard include/config/DEPRECATED_IRQ_CPU_ONOFFLINE) \
+    $(wildcard include/config/GENERIC_IRQ_MIGRATION) \
+    $(wildcard include/config/GENERIC_PENDING_IRQ) \
+    $(wildcard include/config/HARDIRQS_SW_RESEND) \
+    $(wildcard include/config/GENERIC_IRQ_CHIP) \
+    $(wildcard include/config/GENERIC_IRQ_MULTI_HANDLER) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/irqhandler.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/io.h \
+    $(wildcard include/config/HAS_IOPORT_MAP) \
+    $(wildcard include/config/STRICT_DEVMEM) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/io.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/pgtable.h \
+    $(wildcard include/config/HIGHPTE) \
+    $(wildcard include/config/ARCH_HAS_NONLEAF_PMD_YOUNG) \
+    $(wildcard include/config/ARCH_HAS_HW_PTE_YOUNG) \
+    $(wildcard include/config/GUP_GET_PXX_LOW_HIGH) \
+    $(wildcard include/config/ARCH_WANT_PMD_MKWRITE) \
+    $(wildcard include/config/HAVE_ARCH_TRANSPARENT_HUGEPAGE_PUD) \
+    $(wildcard include/config/HAVE_ARCH_SOFT_DIRTY) \
+    $(wildcard include/config/ARCH_ENABLE_THP_MIGRATION) \
+    $(wildcard include/config/HAVE_ARCH_HUGE_VMAP) \
+    $(wildcard include/config/X86_ESPFIX64) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/pgtable.h \
+    $(wildcard include/config/DEBUG_PAGEALLOC) \
+    $(wildcard include/config/ARCH_SUPPORTS_PMD_PFNMAP) \
+    $(wildcard include/config/PAGE_TABLE_CHECK) \
+    $(wildcard include/config/ARM64_CONTPTE) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/proc-fns.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/tlbflush.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/mmu_notifier.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/mmap_lock.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/interval_tree.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/fixmap.h \
+    $(wildcard include/config/ACPI_APEI_GHES) \
+    $(wildcard include/config/ARM_SDE_INTERFACE) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/fixmap.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/por.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/page_table_check.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/pgtable_uffd.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/generated/asm/early_ioremap.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/early_ioremap.h \
+    $(wildcard include/config/GENERIC_EARLY_IOREMAP) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/io.h \
+    $(wildcard include/config/GENERIC_IOMAP) \
+    $(wildcard include/config/TRACE_MMIO_ACCESS) \
+    $(wildcard include/config/HAS_IOPORT) \
+    $(wildcard include/config/GENERIC_IOREMAP) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/pci_iomap.h \
+    $(wildcard include/config/NO_GENERIC_PCI_IOPORT_MAP) \
+    $(wildcard include/config/GENERIC_PCI_IOMAP) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/logic_pio.h \
+    $(wildcard include/config/INDIRECT_PIO) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/fwnode.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/generated/asm/irq_regs.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/irq_regs.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/irqdesc.h \
+    $(wildcard include/config/GENERIC_IRQ_STAT_SNAPSHOT) \
+    $(wildcard include/config/GENERIC_IRQ_DEBUGFS) \
+    $(wildcard include/config/SPARSE_IRQ) \
+    $(wildcard include/config/IRQ_DOMAIN) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/generated/asm/hw_irq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/hw_irq.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/resource_ext.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/msi_api.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/pci.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/uapi/linux/pci_regs.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/pci_ids.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/dmapool.h \
+    $(wildcard include/config/HAS_DMA) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/scatterlist.h \
+    $(wildcard include/config/NEED_SG_DMA_LENGTH) \
+    $(wildcard include/config/NEED_SG_DMA_FLAGS) \
+    $(wildcard include/config/DEBUG_SG) \
+    $(wildcard include/config/SGL_ALLOC) \
+    $(wildcard include/config/ARCH_NO_SG_CHAIN) \
+    $(wildcard include/config/SG_POOL) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/mm.h \
+    $(wildcard include/config/HAVE_ARCH_MMAP_RND_BITS) \
+    $(wildcard include/config/HAVE_ARCH_MMAP_RND_COMPAT_BITS) \
+    $(wildcard include/config/MEM_SOFT_DIRTY) \
+    $(wildcard include/config/ARCH_USES_HIGH_VMA_FLAGS) \
+    $(wildcard include/config/ARCH_HAS_PKEYS) \
+    $(wildcard include/config/ARCH_PKEY_BITS) \
+    $(wildcard include/config/X86_USER_SHADOW_STACK) \
+    $(wildcard include/config/PARISC) \
+    $(wildcard include/config/SPARC64) \
+    $(wildcard include/config/HAVE_ARCH_USERFAULTFD_MINOR) \
+    $(wildcard include/config/PPC32) \
+    $(wildcard include/config/FIND_NORMAL_PAGE) \
+    $(wildcard include/config/SHMEM) \
+    $(wildcard include/config/HAVE_GIGANTIC_FOLIOS) \
+    $(wildcard include/config/ARCH_HAS_PTE_SPECIAL) \
+    $(wildcard include/config/ARCH_SUPPORTS_PUD_PFNMAP) \
+    $(wildcard include/config/ASYNC_KERNEL_PGTABLE_FREE) \
+    $(wildcard include/config/SPLIT_PTE_PTLOCKS) \
+    $(wildcard include/config/DEBUG_VM_RB) \
+    $(wildcard include/config/PAGE_POISONING) \
+    $(wildcard include/config/INIT_ON_ALLOC_DEFAULT_ON) \
+    $(wildcard include/config/INIT_ON_FREE_DEFAULT_ON) \
+    $(wildcard include/config/ARCH_WANT_OPTIMIZE_DAX_VMEMMAP) \
+    $(wildcard include/config/HUGETLBFS) \
+    $(wildcard include/config/MAPPING_DIRTY_HELPERS) \
+    $(wildcard include/config/MSEAL_SYSTEM_MAPPINGS) \
+    $(wildcard include/config/PAGE_POOL) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/pgalloc_tag.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/range.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/page_ext.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/stacktrace.h \
+    $(wildcard include/config/ARCH_STACKWALK) \
+    $(wildcard include/config/STACKTRACE) \
+    $(wildcard include/config/HAVE_RELIABLE_STACKTRACE) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/page_ref.h \
+    $(wildcard include/config/DEBUG_PAGE_REF) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/memremap.h \
+    $(wildcard include/config/DEVICE_PRIVATE) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/cacheinfo.h \
+    $(wildcard include/config/ACPI_PPTT) \
+    $(wildcard include/config/ARCH_HAS_CPU_CACHE_ALIASING) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/cpuhplock.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/huge_mm.h \
+    $(wildcard include/config/PGTABLE_HAS_HUGE_LEAVES) \
+    $(wildcard include/config/PERSISTENT_HUGE_ZERO_FOLIO) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/vmstat.h \
+    $(wildcard include/config/VM_EVENT_COUNTERS) \
+    $(wildcard include/config/DEBUG_TLBFLUSH) \
+    $(wildcard include/config/PER_VMA_LOCK_STATS) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/vm_event_item.h \
+    $(wildcard include/config/MEMORY_BALLOON) \
+    $(wildcard include/config/BALLOON_COMPACTION) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/arch/arm64/include/asm/pci.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/dma-mapping.h \
+    $(wildcard include/config/DMA_API_DEBUG) \
+    $(wildcard include/config/NEED_DMA_MAP_STATE) \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/linux/dma-direction.h \
+  /home/stefan/embedded/buildroot/output/build/linux-6.18.7/include/asm-generic/pci.h \
   mychardev_ioctl.h \
 
 mychardev.o: $(deps_mychardev.o)

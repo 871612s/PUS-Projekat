@@ -17,5 +17,6 @@ __section(".gnu.linkonce.this_module") = {
 
 MODULE_INFO(depends, "");
 
+MODULE_ALIAS("pci:v00001AF4d00001110sv*sd*bc*sc*i*");
 
-MODULE_INFO(srcversion, "88915FC73160676C7CAD17B");
+MODULE_INFO(srcversion, "656BDD9552745AFC36809A6");
